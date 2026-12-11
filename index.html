@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Merry Christmas, MuShu!</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+    background: #041e2b;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .scene {
+    position: relative;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    cursor: pointer;
+    background:
+      radial-gradient(120% 70% at 78% -10%, rgba(64, 224, 208, .20), transparent 55%),
+      radial-gradient(90% 60% at 12% 0%, rgba(167, 139, 250, .18), transparent 55%),
+      linear-gradient(180deg, #03141f 0%, #062a3a 34%, #0a3d4a 58%, #14505c 78%, #1d6a72 100%);
+  }
+
+  /* ---- aurora ribbons ---- */
+  .aurora {
+    position: absolute; left: -25%; width: 150%; pointer-events: none;
+    mix-blend-mode: screen; filter: blur(26px); will-change: transform, opacity;
+  }
+  .aurora.a1 {
+    top: -12%; height: 42%;
+    background: linear-gradient(100deg, transparent 8%, rgba(52,255,178,.34) 34%,
+      rgba(45,212,191,.20) 52%, rgba(167,139,250,.26) 74%, transparent 94%);
+    transform: rotate(-7deg);
+    animation: sway1 15s ease-in-out infinite alternate;
+  }
+  .aurora.a2 {
+    top: -4%; height: 30%;
+    background: linear-gradient(95deg, transparent 14%, rgba(244,114,182,.20) 42%,
+      rgba(52,255,178,.24) 66%, transparent 90%);
+    transform: rotate(-11deg);
+    animation: sway2 19s ease-in-out infinite alternate;
+  }
+  @keyframes sway1 {
+    from { transform: rotate(-7deg) translateX(-2.5%) skewX(-4deg); opacity: .75; }
+    to   { transform: rotate(-4.5deg) translateX(2.5%) skewX(3deg); opacity: 1; }
+  }
+  @keyframes sway2 {
+    from { transform: rotate(-11deg) translateX(2%) skewX(3deg); opacity: .6; }
+    to   { transform: rotate(-8deg) translateX(-2%) skewX(-3deg); opacity: .95; }
+  }
+
+  .moon {
+    position: absolute; top: 6.5%; right: 9%; width: 52px; height: 52px;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 38% 36%, #fffdf2, #f3ead0 62%, #e2d3a8);
+    box-shadow: 0 0 34px 10px rgba(255, 244, 200, .28), 0 0 90px 34px rgba(255,244,200,.10);
+  }
+  .moon::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle 7px at 64% 58%, rgba(190,170,120,.35), transparent 70%),
+      radial-gradient(circle 5px at 42% 70%, rgba(190,170,120,.30), transparent 70%),
+      radial-gradient(circle 4px at 72% 32%, rgba(190,170,120,.28), transparent 70%);
+  }
+
+  #sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---- distant hills, pines, cabin ---- */
+  .hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%;
+    height: min(38dvh, 340px); pointer-events: none; }
+
+  /* ---- tree ---- */
+  .tree-wrap {
+    position: absolute; left: 50%; bottom: clamp(118px, 19dvh, 168px);
+    transform: translateX(-50%);
+    height: min(63dvh, 620px); aspect-ratio: 400 / 560;
+    pointer-events: none;
+    filter: drop-shadow(0 18px 26px rgba(2, 20, 26, .45));
+  }
+  .tree-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .bulb { animation: twinkle 1.9s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  .star-glow { animation: starPulse 2.6s ease-in-out infinite; transform-origin: 200px 52px; }
+  @keyframes starPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+
+  /* ---- blessing ---- */
+  .blessing {
+    position: absolute; left: 0; right: 0; text-align: center; pointer-events: none;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 26px);
+    padding: 0 20px;
+  }
+  .blessing h1 {
+    font-size: clamp(27px, 6.4vw, 46px);
+    font-weight: 700; letter-spacing: .01em; line-height: 1.15;
+    color: #0b3b47;
+    text-shadow: 0 1px 0 rgba(255,255,255,.65);
+  }
+  .blessing p {
+    margin-top: 7px; font-size: clamp(13px, 3.4vw, 15px); font-weight: 500;
+    color: #3d6b74; letter-spacing: .14em;
+    transition: opacity .8s ease;
+  }
+  .blessing p.dim { opacity: .55; }
+
+  /* ---- music toggle ---- */
+  #musicBtn {
+    position: absolute; z-index: 10;
+    top: calc(env(safe-area-inset-top, 0px) + 16px); left: 16px;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.28);
+    background: rgba(6, 42, 58, .42);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: #eafaf6; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .25s ease, transform .15s ease;
+  }
+  #musicBtn:active { transform: scale(.93); }
+  #musicBtn svg { width: 22px; height: 22px; display: block; }
+  #musicBtn .off { display: none; }
+  #musicBtn.muted .on { display: none; }
+  #musicBtn.muted .off { display: block; }
+  #musicBtn.muted { color: rgba(234,250,246,.55); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aurora, .bulb, .star-glow { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="scene" id="scene" aria-label="圣诞夜空，点任意位置放烟花">
+  <div class="aurora a1"></div>
+  <div class="aurora a2"></div>
+  <div class="moon"></div>
+  <canvas id="sky"></canvas>
+
+  <svg class="hills" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#bfe3e2"/><stop offset="1" stop-color="#8fc4c9"/>
+      </linearGradient>
+      <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef7f6"/>
+        <stop offset="1" stop-color="#d9ecec"/>
+      </linearGradient>
+    </defs>
+    <path d="M0,150 Q240,84 520,128 T1200,104 L1200,340 L0,340 Z" fill="url(#hillBack)" opacity=".85"/>
+    <!-- distant pines -->
+    <g fill="#0d4453" opacity=".8">
+      <path d="M70,150 l16,-52 l16,52 h-9 l12,26 h-38 l12,-26 Z"/>
+      <path d="M128,158 l13,-42 l13,42 h-7 l10,20 h-32 l10,-20 Z"/>
+      <path d="M1030,138 l15,-48 l15,48 h-8 l11,24 h-36 l11,-24 Z"/>
+      <path d="M1092,146 l12,-38 l12,38 h-7 l9,18 h-30 l9,-18 Z"/>
+      <path d="M250,140 l11,-36 l11,36 h-6 l8,17 h-27 l8,-17 Z"/>
+      <path d="M940,128 l11,-34 l11,34 h-6 l8,16 h-27 l8,-16 Z"/>
+    </g>
+    <!-- little cabin, right hill -->
+    <g>
+      <rect x="872" y="150" width="58" height="42" rx="3" fill="#5b3a2e"/>
+      <path d="M862,154 L901,122 L940,154 L930,154 L901,132 L872,154 Z" fill="#3c261e"/>
+      <path d="M862,154 L901,122 L940,154 L934,154 L901,128 L868,154 Z" fill="#ffffff" opacity=".9"/>
+      <rect x="892" y="164" width="17" height="15" rx="2" fill="#ffd98a"/>
+      <path d="M900.5,164 v15 M892,171.5 h17" stroke="#5b3a2e" stroke-width="2"/>
+      <rect x="918" y="130" width="8" height="18" fill="#4a2f24"/>
+      <circle cx="922" cy="120" r="5" fill="#ffffff" opacity=".55"/>
+      <circle cx="928" cy="108" r="7" fill="#ffffff" opacity=".4"/>
+      <circle cx="936" cy="94" r="9" fill="#ffffff" opacity=".28"/>
+    </g>
+    <path d="M0,226 Q300,168 620,206 T1200,196 L1200,340 L0,340 Z" fill="url(#hillFront)"/>
+    <ellipse cx="600" cy="252" rx="300" ry="26" fill="#ffffff" opacity=".55"/>
+  </svg>
+
+  <div class="tree-wrap" aria-hidden="true">
+    <svg id="tree" viewBox="0 0 400 560">
+      <defs>
+        <radialGradient id="starGrad" cx=".5" cy=".45" r=".65">
+          <stop offset="0" stop-color="#fff6cf"/><stop offset=".55" stop-color="#ffd968"/>
+          <stop offset="1" stop-color="#f0a832"/>
+        </radialGradient>
+        <radialGradient id="glowGrad" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ffe9a3" stop-opacity=".85"/>
+          <stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="200" cy="532" rx="150" ry="17" fill="#0b3b47" opacity=".16"/>
+      <rect x="186" y="470" width="28" height="52" rx="5" fill="#6b4226"/>
+      <rect x="186" y="470" width="10" height="52" rx="5" fill="#7d4f2d"/>
+      <g id="tiers"></g>
+      <g id="garland"></g>
+      <g id="ornaments"></g>
+      <g id="gifts"></g>
+      <circle class="star-glow" cx="200" cy="52" r="46" fill="url(#glowGrad)"/>
+      <path id="star" fill="url(#starGrad)" stroke="#e79a26" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <div class="blessing">
+    <h1>Merry Christmas, MuShu!</h1>
+    <p id="hint">点一点夜空 · 送你一朵烟花</p>
+  </div>
+
+  <button id="musicBtn" type="button" aria-label="关闭音乐" aria-pressed="true">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V6l10-2v11.5"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="15.5" r="2.6"/>
+    </svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V6l10-2v11.5"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="15.5" r="2.6"/>
+      <path d="M3 3l18 18"/>
+    </svg>
+  </button>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ================= tree (generated SVG) ================= */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(SVGNS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  // deterministic pseudo-random so the tree always looks composed
+  var seed = 20261225;
+  function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+
+  var tiersG = document.getElementById("tiers");
+  var garlandG = document.getElementById("garland");
+  var ornG = document.getElementById("ornaments");
+  var giftsG = document.getElementById("gifts");
+
+  var tierShades = ["#1b7a5c", "#177052", "#14654b", "#115a44", "#0e4f3c", "#0c4636", "#0a3d30"];
+  var TIERS = 7, CX = 200;
+  var tierInfo = [];
+  for (var i = 0; i < TIERS; i++) {
+    var topY = 74 + i * 56;
+    var halfW = 40 + i * 21.5;           // 40 … 169
+    var botY = topY + 92;
+    tierInfo.push({ topY: topY, halfW: halfW, botY: botY });
+    // scalloped branch tier
+    var d = "M" + (CX - halfW) + "," + botY +
+            " Q" + (CX - halfW * 0.55) + "," + (topY + 18) + " " + CX + "," + topY +
+            " Q" + (CX + halfW * 0.55) + "," + (topY + 18) + " " + (CX + halfW) + "," + botY;
+    var bumps = 5, bw = (halfW * 2) / bumps;
+    for (var b = 0; b < bumps; b++) {
+      var x1 = CX + halfW - bw * b, x2 = x1 - bw;
+      d += " Q" + ((x1 + x2) / 2) + "," + (botY + 17) + " " + x2 + "," + botY;
+    }
+    d += " Z";
+    el("path", { d: d, fill: tierShades[i] }, tiersG);
+    // snow dusting along the lower edge
+    for (var s = 0; s < 6; s++) {
+      var sx = CX - halfW * 0.82 + (s + 0.5) * (halfW * 1.64 / 6) + (rnd() - 0.5) * 10;
+      el("ellipse", {
+        cx: sx.toFixed(1), cy: (botY + 5 + rnd() * 4).toFixed(1),
+        rx: (8 + rnd() * 7).toFixed(1), ry: (3 + rnd() * 1.8).toFixed(1),
+        fill: "#ffffff", opacity: (0.5 + rnd() * 0.35).toFixed(2)
+      }, tiersG);
+    }
+  }
+
+  // spiral garland of warm bulbs
+  var bulbColors = ["#ffd968", "#ff8f6b", "#7ef0c9", "#ffb3d9", "#9fd8ff", "#fff3b0"];
+  var garlandPts = [];
+  function silhouetteHalf(y) { return Math.max(14, 16 + (y - 74) * 0.355); }
+  for (var t = 0; t <= 1.0001; t += 0.016) {
+    var y = 108 + t * 372;
+    var hw = silhouetteHalf(y) * 0.94;
+    var x = CX + Math.sin(t * Math.PI * 7.2) * hw;
+    garlandPts.push(x.toFixed(1) + "," + y.toFixed(1));
+    if (Math.round(t / 0.016) % 2 === 0) {
+      var c = bulbColors[Math.floor(rnd() * bulbColors.length)];
+      el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 7.5, fill: c, opacity: .28 }, garlandG);
+      var bulb = el("circle", {
+        cx: x.toFixed(1), cy: y.toFixed(1), r: 3.6, fill: c, "class": "bulb"
+      }, garlandG);
+      bulb.style.animationDelay = (rnd() * 1.9).toFixed(2) + "s";
+    }
+  }
+  el("polyline", {
+    points: garlandPts.join(" "), fill: "none",
+    stroke: "#f6c453", "stroke-width": 1.6, opacity: .55, "stroke-linecap": "round"
+  }, garlandG);
+
+  // ornaments
+  var ornColors = ["#ff6b6b", "#f6c453", "#4ecdc4", "#ff9ff3", "#f8f4e3", "#ff8f6b"];
+  for (var o = 0; o < 34; o++) {
+    var oy = 120 + rnd() * 356;
+    var oHw = silhouetteHalf(oy) * 0.84;
+    var ox = CX + (rnd() * 2 - 1) * oHw;
+    var orad = 5.5 + rnd() * 4.5;
+    var oc = ornColors[Math.floor(rnd() * ornColors.length)];
+    el("circle", { cx: ox.toFixed(1), cy: oy.toFixed(1), r: orad.toFixed(1), fill: oc }, ornG);
+    el("circle", {
+      cx: (ox - orad * 0.34).toFixed(1), cy: (oy - orad * 0.36).toFixed(1),
+      r: (orad * 0.3).toFixed(1), fill: "#ffffff", opacity: .75
+    }, ornG);
+  }
+
+  // gifts at the base
+  function gift(x, y, w, h, box, ribbon) {
+    var g = el("g", {}, giftsG);
+    el("rect", { x: x, y: y, width: w, height: h, rx: 4, fill: box }, g);
+    el("rect", { x: x - 3, y: y - 8, width: w + 6, height: 11, rx: 4, fill: box }, g);
+    el("rect", { x: x - 3, y: y - 8, width: w + 6, height: 11, rx: 4, fill: "#00000022" }, g);
+    el("rect", { x: x + w / 2 - 4, y: y - 8, width: 8, height: h + 8, fill: ribbon }, g);
+    el("ellipse", { cx: x + w / 2 - 8, cy: y - 13, rx: 8, ry: 5, fill: ribbon,
+      transform: "rotate(-24 " + (x + w / 2 - 8) + " " + (y - 13) + ")" }, g);
+    el("ellipse", { cx: x + w / 2 + 8, cy: y - 13, rx: 8, ry: 5, fill: ribbon,
+      transform: "rotate(24 " + (x + w / 2 + 8) + " " + (y - 13) + ")" }, g);
+  }
+  gift(96, 492, 56, 42, "#e4572e", "#ffd968");
+  gift(252, 496, 50, 38, "#2a9d8f", "#f8f4e3");
+  gift(160, 508, 44, 30, "#7b5ea7", "#ffb3d9");
+  gift(292, 514, 36, 26, "#f6c453", "#e4572e");
+  gift(66, 516, 34, 24, "#4ecdc4", "#ffffff");
+
+  // star
+  var starPts = [];
+  for (var sp = 0; sp < 10; sp++) {
+    var ang = -Math.PI / 2 + sp * Math.PI / 5;
+    var rad = sp % 2 === 0 ? 27 : 11.5;
+    starPts.push((CX + Math.cos(ang) * rad).toFixed(1) + "," + (52 + Math.sin(ang) * rad).toFixed(1));
+  }
+  document.getElementById("star").setAttribute("d", "M" + starPts.join(" L") + " Z");
+
+  /* ================= canvas: stars, snow, fireworks ================= */
+  var canvas = document.getElementById("sky");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, DPR = 1;
+  var isSmall = Math.min(window.innerWidth, window.innerHeight) < 600;
+  var particleScale = isSmall ? 0.65 : 1;
+  if ((navigator.hardwareConcurrency || 4) <= 4) particleScale *= 0.8;
+
+  var stars = [], flakes = [], rockets = [], particles = [];
+  var MAX_PARTICLES = Math.round(900 * particleScale);
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, isSmall ? 1.6 : 1.9);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildSky();
+  }
+  function buildSky() {
+    stars = [];
+    var nStars = Math.round(Math.min(150, W * H / 11000) * particleScale);
+    for (var i = 0; i < nStars; i++) {
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H * 0.72,
+        r: 0.6 + Math.random() * 1.5, phase: Math.random() * Math.PI * 2,
+        speed: 0.6 + Math.random() * 1.6
+      });
+    }
+    flakes = [];
+    var nFlakes = reduced ? 25 : Math.round((isSmall ? 70 : 120) * particleScale);
+    for (var j = 0; j < nFlakes; j++) flakes.push(newFlake(true));
+  }
+  function newFlake(anywhere) {
+    return {
+      x: Math.random() * W, y: anywhere ? Math.random() * H : -6,
+      r: 1 + Math.random() * 2.6, vy: 22 + Math.random() * 42,
+      sway: Math.random() * Math.PI * 2, swaySpeed: 0.5 + Math.random(),
+      alpha: 0.35 + Math.random() * 0.6
+    };
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  var palettes = [
+    ["#ffd968", "#ffb347", "#fff3b0"],
+    ["#7ef0c9", "#2dd4bf", "#d1fae5"],
+    ["#ff8fab", "#ff6b9d", "#ffd6e8"],
+    ["#a78bfa", "#c4b5fd", "#ede9fe"],
+    ["#7dd3fc", "#38bdf8", "#e0f2fe"],
+    ["#ff8f6b", "#ff6b6b", "#ffe3d3"]
+  ];
+
+  function launch(tx, ty) {
+    if (rockets.length > 14) return;
+    var sx = tx + (Math.random() * 90 - 45);
+    rockets.push({
+      x: sx, y: H + 8, tx: tx, ty: ty,
+      vx: (tx - sx) / 52, vy: -(H + 8 - ty) / 52,
+      life: 0, palette: palettes[Math.floor(Math.random() * palettes.length)],
+      type: Math.floor(Math.random() * 4)
+    });
+    sfxLaunch(tx / W);
+  }
+
+  function explode(r) {
+    var base = Math.round((r.type === 2 ? 85 : 110) * particleScale);
+    var i, a, sp;
+    if (r.type === 1) {           // ring
+      for (i = 0; i < base; i++) {
+        a = (i / base) * Math.PI * 2;
+        sp = 3.1 + Math.random() * 0.35;
+        addP(r, Math.cos(a) * sp, Math.sin(a) * sp, 62 + Math.random() * 22, 0.028, 0.985, false);
+      }
+    } else if (r.type === 2) {    // willow
+      for (i = 0; i < base; i++) {
+        a = Math.random() * Math.PI * 2;
+        sp = 1.2 + Math.random() * 2.5;
+        addP(r, Math.cos(a) * sp, Math.sin(a) * sp - 0.6, 105 + Math.random() * 45, 0.045, 0.978, false);
+      }
+    } else if (r.type === 3) {    // crackle sphere
+      for (i = 0; i < base; i++) {
+        a = Math.random() * Math.PI * 2;
+        sp = Math.pow(Math.random(), 0.55) * 3.9;
+        addP(r, Math.cos(a) * sp, Math.sin(a) * sp, 46 + Math.random() * 30, 0.03, 0.984, true);
+      }
+    } else {                      // classic sphere
+      for (i = 0; i < base; i++) {
+        a = Math.random() * Math.PI * 2;
+        sp = Math.pow(Math.random(), 0.5) * 4.1;
+        addP(r, Math.cos(a) * sp, Math.sin(a) * sp, 58 + Math.random() * 30, 0.03, 0.985, false);
+      }
+    }
+    // bright core flash
+    particles.push({ x: r.tx, y: r.ty, vx: 0, vy: 0, life: 0, ttl: 13,
+      color: "#ffffff", size: 14, grav: 0, drag: 1, crackle: false, flash: true });
+    sfxBoom(r.tx / W, r.type === 3);
+  }
+  function addP(r, vx, vy, ttl, grav, drag, crackle) {
+    if (particles.length > MAX_PARTICLES) return;
+    particles.push({
+      x: r.tx, y: r.ty, vx: vx, vy: vy, life: 0, ttl: ttl,
+      color: r.palette[Math.floor(Math.random() * r.palette.length)],
+      size: 1.5 + Math.random() * 1.7, grav: grav, drag: drag,
+      crackle: crackle, flash: false, px: r.tx, py: r.ty
+    });
+  }
+
+  var last = performance.now(), elapsed = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dtMs = Math.min(now - last, 50); last = now;
+    if (document.hidden) return;
+    var dt = dtMs / 16.667;               // in 60fps frames
+    elapsed += dtMs / 1000;
+    ctx.clearRect(0, 0, W, H);
+
+    // stars
+    ctx.fillStyle = "#ffffff";
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      ctx.globalAlpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * s.speed + s.phase));
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // rockets
+    ctx.globalCompositeOperation = "lighter";
+    for (var ri = rockets.length - 1; ri >= 0; ri--) {
+      var r = rockets[ri];
+      r.life += dt;
+      r.x += r.vx * dt; r.y += r.vy * dt;
+      r.vy += 0.022 * dt;
+      if (particles.length <= MAX_PARTICLES && Math.random() < 0.85) {
+        particles.push({ x: r.x, y: r.y + 4, vx: (Math.random() - .5) * .5,
+          vy: 0.8 + Math.random(), life: 0, ttl: 16 + Math.random() * 12,
+          color: "#ffd98a", size: 1.3, grav: 0.01, drag: 0.99, crackle: false, flash: false,
+          px: r.x, py: r.y + 4 });
+      }
+      ctx.globalAlpha = 1; ctx.fillStyle = "#fff6d8";
+      ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, 6.2832); ctx.fill();
+      if (r.y <= r.ty || r.vy > -0.4) { rockets.splice(ri, 1); explode(r); }
+    }
+
+    // particles (streaks)
+    ctx.lineCap = "round";
+    for (var pi = particles.length - 1; pi >= 0; pi--) {
+      var p = particles[pi];
+      p.life += dt;
+      if (p.life >= p.ttl) { particles.splice(pi, 1); continue; }
+      var fade = 1 - p.life / p.ttl;
+      if (p.flash) {
+        ctx.globalAlpha = fade * 0.32; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - fade), 0, 6.2832); ctx.fill();
+        continue;
+      }
+      p.px = p.x; p.py = p.y;
+      p.vx *= Math.pow(p.drag, dt); p.vy = p.vy * Math.pow(p.drag, dt) + p.grav * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var tw = p.crackle && p.life > p.ttl * 0.45
+        ? (Math.random() < 0.5 ? 1 : 0.12) : 1;
+      ctx.globalAlpha = Math.min(1, fade * 1.5) * tw;
+      ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
+      ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+
+    // snow
+    ctx.fillStyle = "#ffffff";
+    for (var fi = 0; fi < flakes.length; fi++) {
+      var f = flakes[fi];
+      f.sway += f.swaySpeed * dtMs / 1000;
+      f.y += f.vy * dtMs / 1000;
+      f.x += Math.sin(f.sway) * 0.35 * dt;
+      if (f.y > H + 8) flakes[fi] = newFlake(false);
+      if (f.x < -8) f.x = W + 8; else if (f.x > W + 8) f.x = -8;
+      ctx.globalAlpha = f.alpha;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  requestAnimationFrame(frame);
+
+  /* ================= audio: music + fireworks sfx ================= */
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var actx = null, master = null, musicGain = null, sfxGain = null, verb = null;
+  var userMuted = false, musicStarted = false;
+
+  function initAudio() {
+    if (actx || !AC) return;
+    actx = new AC();
+    var comp = actx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 5;
+    comp.connect(actx.destination);
+    master = actx.createGain(); master.gain.value = userMuted ? 0 : 0.9;
+    master.connect(comp);
+    musicGain = actx.createGain(); musicGain.gain.value = 0.9; musicGain.connect(master);
+    sfxGain = actx.createGain(); sfxGain.gain.value = 0.85; sfxGain.connect(master);
+    // generated impulse reverb
+    verb = actx.createConvolver();
+    var len = Math.floor(actx.sampleRate * 1.9);
+    var buf = actx.createBuffer(2, len, actx.sampleRate);
+    for (var ch = 0; ch < 2; ch++) {
+      var data = buf.getChannelData(ch);
+      for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+    }
+    verb.buffer = buf;
+    var wet = actx.createGain(); wet.gain.value = 0.20;
+    verb.connect(wet); wet.connect(master);
+    startMusic();
+  }
+  function toVerb(node, amount) {
+    var g = actx.createGain(); g.gain.value = amount;
+    node.connect(g); g.connect(verb);
+  }
+  function ensureAudio() {
+    initAudio();
+    if (actx && actx.state === "suspended") actx.resume();
+  }
+
+  /* ---- Jingle Bells (chorus, G major), warm piano-ish synth ---- */
+  var BPM = 116, BEAT = 60 / BPM, BARS = 16, LOOP = BARS * 4 * BEAT;
+  // melody: [bar, beat, midi, beats]
+  var B4 = 71, C5 = 72, D5 = 74, G4 = 67, A4 = 69;
+  var melody = [];
+  function phrase(startBar, ending) {
+    var rows = [
+      [0,0,B4,1],[0,1,B4,1],[0,2,B4,2],
+      [1,0,B4,1],[1,1,B4,1],[1,2,B4,2],
+      [2,0,B4,1],[2,1,D5,1],[2,2,G4,1.5],[2,3.5,A4,.5],
+      [3,0,B4,3],
+      [4,0,C5,1],[4,1,C5,1],[4,2,C5,1.5],[4,3.5,C5,.5],
+      [5,0,C5,1],[5,1,B4,1],[5,2,B4,.5],[5,2.5,B4,.5],[5,3,B4,1]
+    ];
+    if (ending === 1) rows.push([6,0,B4,1],[6,1,A4,1],[6,2,A4,1],[6,3,B4,1],[7,0,A4,2],[7,2,D5,2]);
+    else rows.push([6,0,D5,1],[6,1,D5,1],[6,2,C5,1],[6,3,A4,1],[7,0,G4,4]);
+    rows.forEach(function (r) { melody.push([startBar + r[0], r[1], r[2], r[3]]); });
+  }
+  phrase(0, 1); phrase(8, 2);
+  // chords per bar: [bassMidi, [chordMidis]]
+  var G = [43, [55, 59, 62]], C = [48, [55, 60, 64]], D7 = [50, [57, 60, 66]], D = [50, [57, 62, 66]];
+  var chords = [G,G,G,G, C,C,D7,D,  G,G,G,G, C,G,D,G];
+
+  var events = [];   // {t (sec in loop), fn(at)}
+  melody.forEach(function (m, idx) {
+    var vel = 0.82 + 0.18 * Math.sin(idx * 1.7) * Math.sin(idx * 0.43 + 1);
+    events.push({ t: (m[0] * 4 + m[1]) * BEAT, fn: (function (midi, dur, v) {
+      return function (at) { piano(midi, at, dur * BEAT, v * 0.5, 0.22); };
+    })(m[2], m[3], vel) });
+  });
+  chords.forEach(function (ch, bar) {
+    var barT = bar * 4 * BEAT;
+    events.push({ t: barT, fn: (function (bass) {
+      return function (at) { piano(bass, at, BEAT * 1.9, 0.34, 0.10); };
+    })(ch[0]) });
+    events.push({ t: barT + 2 * BEAT, fn: (function (bass) {
+      return function (at) { piano(bass + 7, at, BEAT * 1.6, 0.20, 0.10); };
+    })(ch[0]) });
+    // soft pad
+    events.push({ t: barT, fn: (function (notes) {
+      return function (at) { notes.forEach(function (n) { pad(n, at, BEAT * 4.1); }); };
+    })(ch[1]) });
+    // gentle arpeggio, eighth notes
+    for (var e = 0; e < 8; e++) {
+      (function (e, notes) {
+        var note = notes[[0,1,2,1,0,1,2,1][e]] + 12;
+        events.push({ t: barT + e * BEAT / 2, fn: function (at) {
+          piano(note, at, BEAT * 0.55, e % 2 ? 0.075 : 0.105, 0.30);
+        }});
+      })(e, ch[1]);
+    }
+    // sleigh bells on offbeats
+    for (var b = 0; b < 4; b++) {
+      (function (b) {
+        events.push({ t: barT + b * BEAT + BEAT / 2, fn: function (at) { sleigh(at); } });
+      })(b);
+    }
+  });
+  events.sort(function (a, b) { return a.t - b.t; });
+
+  function freq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  function piano(midi, at, dur, vel, verbAmt) {
+    var f = freq(midi);
+    var g = actx.createGain();
+    var lp = actx.createBiquadFilter(); lp.type = "lowpass";
+    lp.frequency.value = Math.min(4200, f * 7); lp.Q.value = 0.4;
+    g.connect(lp); lp.connect(musicGain); toVerb(lp, verbAmt);
+    var peak = vel;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(peak, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(Math.max(peak * 0.34, 0.001), at + Math.min(0.42, dur));
+    g.gain.exponentialRampToValueAtTime(0.0008, at + dur + 0.55);
+    [[1, "triangle", 1], [2, "sine", 0.34], [3, "sine", 0.11]].forEach(function (h) {
+      var o = actx.createOscillator(); o.type = h[1]; o.frequency.value = f * h[0];
+      var og = actx.createGain(); og.gain.value = h[2];
+      o.connect(og); og.connect(g);
+      o.start(at); o.stop(at + dur + 0.7);
+    });
+  }
+  function pad(midi, at, dur) {
+    var f = freq(midi);
+    [-4, 4].forEach(function (cents) {
+      var o = actx.createOscillator(); o.type = "triangle";
+      o.frequency.value = f; o.detune.value = cents;
+      var g = actx.createGain();
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(0.028, at + 0.55);
+      g.gain.setValueAtTime(0.028, at + dur - 0.6);
+      g.gain.linearRampToValueAtTime(0, at + dur);
+      var lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1500;
+      o.connect(lp); lp.connect(g); g.connect(musicGain); toVerb(g, 0.5);
+      o.start(at); o.stop(at + dur + 0.05);
+    });
+  }
+  var noiseBuf = null;
+  function getNoise() {
+    if (noiseBuf) return noiseBuf;
+    noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuf;
+  }
+  function sleigh(at) {
+    [6300, 8400].forEach(function (f, i) {
+      var o = actx.createOscillator(); o.type = "sine"; o.frequency.value = f;
+      var g = actx.createGain();
+      g.gain.setValueAtTime(i ? 0.010 : 0.016, at);
+      g.gain.exponentialRampToValueAtTime(0.0006, at + 0.14);
+      o.connect(g); g.connect(musicGain);
+      o.start(at); o.stop(at + 0.16);
+    });
+  }
+
+  var schedTimer = null, nextLoopStart = 0, evIdx = 0;
+  function startMusic() {
+    if (musicStarted) return;
+    musicStarted = true;
+    nextLoopStart = actx.currentTime + 0.12;
+    evIdx = 0;
+    schedTimer = setInterval(schedule, 60);
+    schedule();
+  }
+  function schedule() {
+    if (!actx) return;
+    var horizon = actx.currentTime + 0.28;
+    var guard = 0;
+    while (guard++ < 400) {
+      var ev = events[evIdx];
+      var at = nextLoopStart + ev.t;
+      if (at > horizon) break;
+      if (at >= actx.currentTime - 0.05) ev.fn(at);
+      evIdx++;
+      if (evIdx >= events.length) { evIdx = 0; nextLoopStart += LOOP; }
+    }
+  }
+
+  /* ---- firework sfx ---- */
+  function panNode(x01) {
+    if (actx.createStereoPanner) {
+      var p = actx.createStereoPanner();
+      p.pan.value = Math.max(-0.8, Math.min(0.8, (x01 - 0.5) * 1.5));
+      p.connect(sfxGain);
+      return p;
+    }
+    return sfxGain;
+  }
+  function sfxLaunch(x01) {
+    if (!actx || actx.state !== "running" || userMuted) return;
+    var at = actx.currentTime;
+    var o = actx.createOscillator(); o.type = "sine";
+    o.frequency.setValueAtTime(620, at);
+    o.frequency.exponentialRampToValueAtTime(1450, at + 0.55);
+    var g = actx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.035, at + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0008, at + 0.62);
+    o.connect(g); g.connect(panNode(x01));
+    o.start(at); o.stop(at + 0.66);
+  }
+  function sfxBoom(x01, crackly) {
+    if (!actx || actx.state !== "running" || userMuted) return;
+    var at = actx.currentTime;
+    var dest = panNode(x01);
+    // boom: filtered noise + low thump
+    var src = actx.createBufferSource(); src.buffer = getNoise();
+    var lp = actx.createBiquadFilter(); lp.type = "lowpass";
+    lp.frequency.setValueAtTime(900, at);
+    lp.frequency.exponentialRampToValueAtTime(110, at + 0.7);
+    var g = actx.createGain();
+    g.gain.setValueAtTime(0.5, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.85);
+    src.connect(lp); lp.connect(g); g.connect(dest); toVerb(g, 0.35);
+    src.start(at); src.stop(at + 0.9);
+    var o = actx.createOscillator(); o.type = "sine";
+    o.frequency.setValueAtTime(120, at);
+    o.frequency.exponentialRampToValueAtTime(42, at + 0.5);
+    var og = actx.createGain();
+    og.gain.setValueAtTime(0.42, at);
+    og.gain.exponentialRampToValueAtTime(0.001, at + 0.6);
+    o.connect(og); og.connect(dest);
+    o.start(at); o.stop(at + 0.65);
+    // crackles
+    var n = crackly ? 16 : 8;
+    for (var i = 0; i < n; i++) {
+      (function () {
+        var t = at + 0.12 + Math.random() * 0.75;
+        var s = actx.createBufferSource(); s.buffer = getNoise();
+        s.playbackRate.value = 1.4 + Math.random();
+        var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2600;
+        var cg = actx.createGain();
+        cg.gain.setValueAtTime(0.05 + Math.random() * 0.07, t);
+        cg.gain.exponentialRampToValueAtTime(0.0008, t + 0.05);
+        s.connect(hp); hp.connect(cg); cg.connect(dest);
+        s.start(t, Math.random() * 0.5); s.stop(t + 0.07);
+      })();
+    }
+  }
+
+  /* ================= interaction ================= */
+  var scene = document.getElementById("scene");
+  var hint = document.getElementById("hint");
+  var btn = document.getElementById("musicBtn");
+  var interacted = false;
+
+  scene.addEventListener("pointerdown", function (e) {
+    if (e.target === btn || btn.contains(e.target)) return;
+    ensureAudio();
+    var ty = Math.min(e.clientY, H * 0.64);
+    ty = Math.max(ty, H * 0.08);
+    launch(e.clientX, ty);
+    if (!interacted) { interacted = true; hint.classList.add("dim"); }
+  });
+
+  btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  btn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    userMuted = !userMuted;
+    btn.classList.toggle("muted", userMuted);
+    btn.setAttribute("aria-pressed", String(!userMuted));
+    btn.setAttribute("aria-label", userMuted ? "打开音乐" : "关闭音乐");
+    if (!userMuted) ensureAudio();
+    if (actx && master) {
+      master.gain.cancelScheduledValues(actx.currentTime);
+      master.gain.setTargetAtTime(userMuted ? 0 : 0.9, actx.currentTime, 0.08);
+    }
+  });
+
+  // music on by default: try immediately; browsers that block autoplay
+  // will start it on the first tap anywhere (pointerdown above).
+  ensureAudio();
+
+  // opening fireworks
+  if (!reduced) {
+    setTimeout(function () { launch(W * 0.26, H * 0.24); }, 450);
+    setTimeout(function () { launch(W * 0.74, H * 0.19); }, 950);
+    setTimeout(function () { launch(W * 0.5, H * 0.13); }, 1500);
+  }
+})();
+</script>
+</body>
+</html>
