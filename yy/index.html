@@ -93,6 +93,54 @@
   .shimmer { animation: shimmer 3.2s ease-in-out infinite; }
   @keyframes shimmer { 0%,100% { transform: translateX(0); } 50% { transform: translateX(7px); } }
 
+  /* ---------- tree tap interaction ---------- */
+  #tree { transform-box: view-box; transform-origin: 712px 604px; }
+  #tree.shaking { animation: treeShake .65s ease-in-out; }
+  #tree.celebrating { animation: treeCelebrate .95s ease-in-out; }
+  @keyframes treeShake {
+    0%,100% { transform: rotate(0deg); }
+    18% { transform: rotate(-1.6deg); } 38% { transform: rotate(1.4deg); }
+    58% { transform: rotate(-.9deg); } 78% { transform: rotate(.5deg); }
+  }
+  @keyframes treeCelebrate {
+    0%,100% { transform: rotate(0deg) scale(1); }
+    15% { transform: rotate(-2.4deg) scale(1.012); } 35% { transform: rotate(2.1deg) scale(1.018); }
+    55% { transform: rotate(-1.4deg) scale(1.012); } 75% { transform: rotate(.8deg) scale(1.006); }
+  }
+  .tree-aura { opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+  #tree.star-flare .tree-aura { opacity: .5; }
+  #tree.star-big .tree-aura { opacity: .88; }
+  #tree .star-top { transform-box: view-box; transform-origin: 712px 198px;
+    transition: opacity .5s ease, transform .45s cubic-bezier(.2,1.6,.4,1); }
+  #tree .star-halo { transform-box: view-box; transform-origin: 712px 198px;
+    transition: opacity .5s ease, transform .5s cubic-bezier(.2,1.4,.4,1); }
+  #tree.star-flare .star-top { transform: scale(1.32) rotate(10deg); opacity: 1; }
+  #tree.star-flare .star-halo { transform: scale(1.7); opacity: .95; }
+  #tree.star-big .star-top { transform: scale(1.9) rotate(24deg); opacity: 1; }
+  #tree.star-big .star-halo { transform: scale(2.9); opacity: 1; }
+  /* in the dark, a tree tap briefly relights its bulbs and star */
+  body.tree-glow .bulb, body.tree-glow .bulb-halo { transition-duration: .18s; }
+  body.lights-off.tree-glow .bulb { opacity: 1; }
+  body.lights-off.tree-glow .bulb-halo { opacity: .45; }
+  body.lights-off.tree-glow .star-top { opacity: 1; }
+  body.lights-off.tree-glow .star-halo { opacity: 1; }
+  .tree-pop { position: absolute; z-index: 8; pointer-events: none; white-space: nowrap;
+    transform: translate(-50%, -50%); font-size: clamp(18px, 4.6vw, 24px); font-weight: 800;
+    letter-spacing: .2em; color: #ffe9a8;
+    text-shadow: 0 0 14px rgba(255,199,64,.85), 0 2px 8px rgba(10,20,60,.65);
+    animation: popRise 1.6s ease-out forwards; }
+  .tree-pop.big { font-size: clamp(22px, 5.6vw, 32px); color: #fff6d8; }
+  @keyframes popRise {
+    0% { opacity: 0; transform: translate(-50%, -30%) scale(.8); }
+    18% { opacity: 1; transform: translate(-50%, -70%) scale(1.08); }
+    32% { transform: translate(-50%, -95%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -210%) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #tree.shaking, #tree.celebrating, .tree-pop { animation: none; }
+    .tree-pop { opacity: 1; }
+  }
+
   /* extra darkness wash over the landscape only (fireworks stay bright) */
   #darkwash { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 30%, transparent 40%, rgba(2,5,18,.55) 100%);
     opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
@@ -229,6 +277,7 @@
 
     <!-- the big Christmas tree, right of centre -->
     <g id="tree">
+      <ellipse class="tree-aura" cx="712" cy="400" rx="200" ry="250" fill="url(#haloStar)"/>
       <rect class="f trunk" x="700" y="556" width="24" height="46" rx="4"/>
       <path class="f tree-dk" d="M712 452 L812 600 Q712 574 612 600 Z"/>
       <path class="f tree"    d="M712 392 L796 528 Q712 504 628 528 Z"/>
@@ -304,7 +353,7 @@
     </button>
   </div>
 
-  <div class="hint" id="hint">点夜空放烟花 · 试试关灯，听听夜色</div>
+  <div class="hint" id="hint">点夜空放烟花 · 点圣诞树试试 · 关灯听听夜色</div>
 
   <div class="blessing">
     <h1>Merry Christmas, YY!</h1>
@@ -413,12 +462,12 @@
     var col = palette[k % palette.length];
     var halo = el("circle", { "class": "bulb-halo", cx: x, cy: y, r: 13, fill: col, opacity: .3 }, treeLights);
     var dot = el("circle", { "class": "bulb", cx: x, cy: y, r: 4.4, fill: col }, treeLights);
-    bulbEls.push({ halo: halo, dot: dot, phase: Math.random() * Math.PI * 2 });
+    bulbEls.push({ halo: halo, dot: dot, phase: Math.random() * Math.PI * 2, t: tt });
   }
   // gentle twinkle of tree lights while they are on
-  var lightsOn = true;
+  var lightsOn = true, treeFlashing = false;
   setInterval(function () {
-    if (!lightsOn) return;
+    if (!lightsOn || treeFlashing) return;
     var now = Date.now() / 1000;
     for (var j = 0; j < bulbEls.length; j++) {
       var b = bulbEls[j];
@@ -466,18 +515,43 @@
       col: fwCols[Math.floor(Math.random() * fwCols.length)] });
     sfxLaunch();
   }
-  function burst(r) {
-    var n = W < 560 ? 62 : 86;
-    if (sparks.length > 520) n = 34;
+  function burst(r, opts) {
+    opts = opts || {};
+    var n = opts.small ? 38 : (W < 560 ? 62 : 86);
+    if (sparks.length > 520) n = Math.min(n, 34);
     for (var j = 0; j < n; j++) {
       var a = (j / n) * Math.PI * 2 + Math.random() * 0.14;
-      var sp = 1.6 + Math.random() * 3.6;
+      var sp = (1.6 + Math.random() * 3.6) * (opts.small ? 0.72 : 1);
       sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         life: 1, decay: 0.008 + Math.random() * 0.011,
         col: Math.random() < 0.3 ? r.col[1] : r.col[0],
         r: 1.4 + Math.random() * 1.6, tw: Math.random() * Math.PI * 2 });
     }
-    sfxBoom(r.x / Math.max(W, 1));
+    if (!opts.quiet) sfxBoom(r.x / Math.max(W, 1));
+  }
+
+  /* golden stardust, snow puffs and tiny gifts shaken off the tree */
+  var dust = [];
+  var dustCols = ["#ffd75e", "#ffe9a8", "#ffb3c8", "#a8ccff", "#ffffff"];
+  var giftCols = ["#e85d7f", "#3f7fbf", "#7a5fb0", "#2e9e7b"];
+  function spawnDust(x, y, big) {
+    var n = reduced ? 10 : (big ? 84 : 36);
+    for (var j = 0; j < n && dust.length < 280; j++) {
+      var roll = Math.random();
+      var type = roll < 0.1 ? "gift" : (roll < 0.34 ? "snow" : "star");
+      dust.push({
+        x: x + (Math.random() - 0.5) * (big ? 190 : 120),
+        y: y + (Math.random() - 0.5) * (big ? 300 : 210),
+        vx: (Math.random() - 0.5) * (big ? 2.4 : 1.5),
+        vy: -0.7 + Math.random() * 1.1,
+        life: 1, decay: 0.006 + Math.random() * 0.008,
+        r: type === "gift" ? 5 + Math.random() * 3.5 : 2.4 + Math.random() * 4.2,
+        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.09,
+        ph: Math.random() * Math.PI * 2, type: type,
+        col: type === "gift" ? giftCols[Math.floor(Math.random() * giftCols.length)]
+                             : dustCols[Math.floor(Math.random() * dustCols.length)]
+      });
+    }
   }
 
   var lastT = performance.now();
@@ -524,6 +598,43 @@
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + p.life * 0.6), 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+
+    // stardust / snow / tiny gifts from the tree
+    for (var d = dust.length - 1; d >= 0; d--) {
+      var dp = dust[d];
+      dp.x += (dp.vx + Math.sin(dp.ph) * 0.45) * dt;
+      dp.y += dp.vy * dt;
+      dp.vy += (dp.type === "gift" ? 0.045 : 0.02) * dt;
+      dp.vx *= 0.99; dp.ph += 0.05 * dt; dp.rot += dp.vr * dt;
+      dp.life -= dp.decay * dt;
+      if (dp.life <= 0 || dp.y > H + 16) { dust.splice(d, 1); continue; }
+      var fade = Math.min(1, dp.life * 1.7);
+      if (dp.type === "star") {
+        ctx.globalAlpha = fade * (0.65 + 0.35 * Math.sin(dp.ph * 3));
+        ctx.fillStyle = dp.col;
+        var rr = dp.r, ri = rr * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(dp.x, dp.y - rr); ctx.lineTo(dp.x + ri, dp.y - ri);
+        ctx.lineTo(dp.x + rr, dp.y); ctx.lineTo(dp.x + ri, dp.y + ri);
+        ctx.lineTo(dp.x, dp.y + rr); ctx.lineTo(dp.x - ri, dp.y + ri);
+        ctx.lineTo(dp.x - rr, dp.y); ctx.lineTo(dp.x - ri, dp.y - ri);
+        ctx.closePath(); ctx.fill();
+      } else if (dp.type === "snow") {
+        ctx.globalAlpha = fade * 0.95; ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(dp.x, dp.y, dp.r * 0.55, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.save();
+        ctx.translate(dp.x, dp.y); ctx.rotate(dp.rot);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = dp.col;
+        ctx.fillRect(-dp.r, -dp.r * 0.8, dp.r * 2, dp.r * 1.6);
+        ctx.fillStyle = "#ffe9a8";
+        ctx.fillRect(-dp.r * 0.18, -dp.r * 0.8, dp.r * 0.36, dp.r * 1.6);
+        ctx.fillRect(-dp.r, -dp.r * 0.18, dp.r * 2, dp.r * 0.36);
+        ctx.restore();
+      }
+    }
     ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   }
@@ -784,6 +895,29 @@
     src.start(t); src.stop(t + 0.09);
     if (on) bell(sfxBus, t + 0.05, 0.04, 5200);
   }
+  // tree tap: bright bell arpeggio, pitch climbs with each combo tap
+  function sfxTreeChime(combo, big) {
+    if (!audioReady || AC.state !== "running") return;
+    var t = AC.currentTime;
+    // soft rustle of branches
+    var src = AC.createBufferSource(); src.buffer = noiseBuffer();
+    var f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 3800;
+    var g = AC.createGain();
+    g.gain.setValueAtTime(0.035, t);
+    g.gain.exponentialRampToValueAtTime(0.0006, t + 0.4);
+    src.connect(f); f.connect(g); g.connect(sfxBus);
+    src.start(t); src.stop(t + 0.45);
+    var base = [88, 91, 93, 95, 98][(combo - 1) % 5];
+    var notes = big ? [0, 4, 7, 12, 16, 19, 24] : [0, 7, 12];
+    notes.forEach(function (iv, i) {
+      bell(sfxBus, t + i * (big ? 0.09 : 0.08), big ? 0.08 : 0.062, midiHz(base + iv));
+    });
+    if (big) {
+      piano(sfxBus, 72, t + 0.12, 0.13, 1.9, true);
+      piano(sfxBus, 76, t + 0.12, 0.1, 1.9, true);
+      piano(sfxBus, 79, t + 0.12, 0.1, 2.1, true);
+    }
+  }
 
   /* ================= interaction ================= */
   var hint = document.getElementById("hint");
@@ -798,8 +932,10 @@
     document.body.classList.toggle("lights-off", !on);
     lightLabel.textContent = on ? "关灯" : "开灯";
     lightBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    hint.textContent = on ? "点夜空放烟花 · 试试关灯，听听夜色"
-                          : "灯熄了，音乐沉下去了 · 点夜空放烟花";
+    hint.textContent = on ? "点夜空放烟花 · 点圣诞树试试 · 关灯听听夜色"
+                          : "灯熄了，音乐沉下去了 · 点圣诞树，它会为你亮一下";
+    document.body.classList.remove("tree-glow");
+    if (treeGlowTimer) { clearTimeout(treeGlowTimer); treeGlowTimer = null; }
     subline.textContent = on ? "愿你平安顺遂"
                              : "就算夜再深，也有人为你留一盏灯";
     // restore tree-light twinkle opacities when relighting
@@ -842,11 +978,147 @@
     if (master) master.gain.setTargetAtTime(muted ? 0 : 0.92, AC.currentTime, 0.12);
   });
 
+  /* ---- tapping the tree ---- */
+  var treeEl = document.getElementById("tree");
+  var treeGlowTimer = null, starTimer = null, flashTimers = [];
+  var treeCombo = 0, lastTreeTap = 0;
+  var popWords = ["平安", "喜乐", "好运", "温暖", "顺遂"];
+
+  // scene svg uses slice + xMidYMax; map between screen and svg coords
+  function svgScale() {
+    var vb = sceneSvg.viewBox.baseVal;
+    var scale = Math.max(W / vb.width, H / vb.height);
+    return { vb: vb, scale: scale,
+             ox: (W - vb.width * scale) / 2, oy: H - vb.height * scale };
+  }
+  function screenToSvg(x, y) {
+    var m = svgScale();
+    return { x: m.vb.x + (x - m.ox) / m.scale, y: m.vb.y + (y - m.oy) / m.scale };
+  }
+  function svgToScreen(x, y) {
+    var m = svgScale();
+    return { x: m.ox + (x - m.vb.x) * m.scale, y: m.oy + (y - m.vb.y) * m.scale };
+  }
+  function isTreeHit(cx, cy) {
+    var p = screenToSvg(cx, cy);
+    if (p.y < 152 || p.y > 632) return false;
+    var half;
+    if (p.y < 240) half = 48;                                  // star + treetop
+    else if (p.y > 578) half = 100;                            // gifts at the base
+    else half = 26 + ((p.y - 240) / 370) * 94;                 // triangular canopy
+    return Math.abs(p.x - 712) <= half + 16;                   // generous touch target
+  }
+
+  function resetBulbs() {
+    bulbEls.forEach(function (b) {
+      b.dot.style.opacity = ""; b.halo.style.opacity = "";
+      b.dot.setAttribute("r", "4.4"); b.halo.setAttribute("r", "13");
+    });
+  }
+  // a wave of light climbs the spiral from the base up to the star
+  function flashTreeLights(big) {
+    flashTimers.forEach(clearTimeout); flashTimers = [];
+    resetBulbs();
+    treeFlashing = true;
+    var stepMs = big ? 8 : 13;
+    bulbEls.forEach(function (b, i) {
+      var delay = (bulbEls.length - 1 - i) * stepMs;
+      flashTimers.push(setTimeout(function () {
+        b.dot.setAttribute("r", big ? "7.6" : "6.8");
+        b.halo.setAttribute("r", "22");
+        b.dot.style.opacity = "1"; b.halo.style.opacity = "0.55";
+        flashTimers.push(setTimeout(function () {
+          b.dot.setAttribute("r", "4.4"); b.halo.setAttribute("r", "13");
+          b.dot.style.opacity = ""; b.halo.style.opacity = "";
+        }, 260));
+      }, delay));
+    });
+    flashTimers.push(setTimeout(function () {
+      treeFlashing = false; resetBulbs();
+    }, bulbEls.length * stepMs + 340));
+  }
+
+  function popWord(text, x, y, big) {
+    var old = document.querySelectorAll(".tree-pop");
+    if (old.length > 3) old[0].remove();
+    var d = document.createElement("div");
+    d.className = "tree-pop" + (big ? " big" : "");
+    d.textContent = text;
+    d.style.left = Math.max(70, Math.min(W - 70, x)) + "px";
+    d.style.top = Math.max(90, y - 14) + "px";
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 1650);
+  }
+
+  function treeTap(cx, cy) {
+    var now = Date.now();
+    treeCombo = (now - lastTreeTap < 2600) ? treeCombo + 1 : 1;
+    lastTreeTap = now;
+    var big = treeCombo % 5 === 0;
+
+    // shake (restart the animation on rapid taps)
+    treeEl.classList.remove("shaking", "celebrating");
+    void treeEl.getBoundingClientRect();
+    treeEl.classList.add(big ? "celebrating" : "shaking");
+
+    // lights climb to the star; in the dark they briefly relight
+    flashTreeLights(big);
+    document.body.classList.add("tree-glow");
+    if (treeGlowTimer) clearTimeout(treeGlowTimer);
+    treeGlowTimer = setTimeout(function () {
+      document.body.classList.remove("tree-glow"); treeGlowTimer = null;
+    }, big ? 3000 : 1600);
+
+    treeEl.classList.add("star-flare");
+    if (starTimer) clearTimeout(starTimer);
+    if (big) {
+      // star blazes as the light wave reaches it, ringed by fireworks
+      setTimeout(function () { treeEl.classList.add("star-big"); }, 420);
+      var star = svgToScreen(712, 198);
+      var radius = Math.max(90, Math.min(200, Math.min(W, H) * 0.24));
+      for (var i = 0; i < 6; i++) {
+        (function (i) {
+          setTimeout(function () {
+            var a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+            burst({ x: star.x + Math.cos(a) * radius,
+                    y: Math.max(46, star.y + Math.sin(a) * radius * 0.82),
+                    col: fwCols[i % fwCols.length] },
+                  { small: true, quiet: i > 0 });
+          }, 460 + i * 115);
+        })(i);
+      }
+      setTimeout(function () {
+        burst({ x: star.x, y: star.y, col: fwCols[0] }, { small: true, quiet: true });
+      }, 460 + 6 * 115);
+      starTimer = setTimeout(function () {
+        treeEl.classList.remove("star-flare", "star-big");
+      }, 2600);
+    } else {
+      starTimer = setTimeout(function () {
+        treeEl.classList.remove("star-flare");
+      }, 1250);
+    }
+
+    var centre = svgToScreen(712, 400);
+    spawnDust(centre.x, centre.y, big);
+    sfxTreeChime(treeCombo, big);
+    popWord(big ? "星光为你亮起" : popWords[(treeCombo - 1) % popWords.length], cx, cy, big);
+  }
+  treeEl.addEventListener("animationend", function () {
+    treeEl.classList.remove("shaking", "celebrating");
+  });
+
   document.addEventListener("pointerdown", function (e) {
     initAudio();
     if (e.target.closest && e.target.closest(".pill")) return;
+    if (isTreeHit(e.clientX, e.clientY)) { treeTap(e.clientX, e.clientY); return; }
     var y = Math.min(e.clientY, H * 0.62);
     launch(e.clientX, Math.max(y, H * 0.1));
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (e.pointerType === "mouse") {
+      document.body.style.cursor = isTreeHit(e.clientX, e.clientY) ? "pointer" : "";
+    }
   });
 
   // music on by default: try immediately, and on first touch if blocked
